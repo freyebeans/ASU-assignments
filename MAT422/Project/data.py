@@ -3,10 +3,13 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score, confusion_matrix
+from sklearn.metrics import accuracy_score, confusion_matrix, precision_score
 
 def table3(a,b,c):
     print(f"{a:^10}|{b:^10}|{c:^10}")
+
+def table7(a,b,c,d,e,f,g):
+    print(f"{a:^10}|{b:^10}|{c:^10}|{d:^10}|{e:^10}|{f:^10}|{g:^10}")
 
 rng = np.random.default_rng(514)
 
@@ -138,9 +141,13 @@ filter_a = np.linspace(0,1,prefiltered_X[:,0].size)
 average_confusion = np.zeros((2,2))
 confusions = []
 average_accuracy = 0
+average_precision = 0
 accuracies = []
+precisions = []
 results = []
 n = 10
+
+table7("regression", "TN", "FP", "FN", "TP", "accuracy", "precision")
 for k in range(n):
     rng.shuffle(filter_a)
     filtered_X = prefiltered_X[filter_a > .3]
@@ -155,23 +162,30 @@ for k in range(n):
     accuracy = accuracy_score(test_y, pred)
     average_accuracy += accuracy
     accuracies.append(accuracy)
+    precision = precision_score(test_y, pred)
+    average_precision += precision
+    precisions.append(precision)
     confusion = confusion_matrix(test_y, pred)
     average_confusion += confusion
     confusions.append(confusion)
     results.append(confusion.ravel())
 
-    print("Set ", k)
-    print("Coefficients:", model.coef_)
-    print("Intercept:", model.intercept_)
-    print("Training accuracy:", accuracy)
-    print("Confusion matrix:")
-    print(confusion)
-    print()
+    
+    table7(f"model #{k}", confusion[0,0], confusion[0,1], confusion[1,0], confusion[1,1], accuracy, precision)
+    #print("Set ", k)
+    #print("Coefficients:", model.coef_)
+    #print("Intercept:", model.intercept_)
+    #print("Training accuracy:", accuracy)
+    #print("Confusion matrix:")
+    #print(confusion)
+    #print()
 
 average_accuracy /= n
+average_precision /= n
 average_confusion /= n
 
 print("Training accuracy:", average_accuracy)
+print("Training precision:", average_precision)
 print("Confusion matrix:")
 print(average_confusion)
 
