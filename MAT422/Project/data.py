@@ -38,7 +38,7 @@ plt.show()
 
 
 fig = plt.figure(figsize=(6,4))
-gs = fig.add_gridspec(2,3)
+gs = fig.add_gridspec(3,2)
 corrs = np.ones((14,14))
 i = 0
 j = 0
@@ -58,10 +58,8 @@ for name in features:
     corrs[i,13] = corr
     corrs[13,i] = corr
     flag = heart_disease.variables["type"][i] != "Categorical"
-    xpos = j % 3
-    ypos = j // 3
-    if ypos == 2:
-        xpos += 1
+    xpos = j % 2
+    ypos = j // 2
     i += 1
     if not flag: continue
     j += 1
@@ -138,8 +136,12 @@ prefiltered_X = X[~np.isnan(nans)]
 filter_a = np.linspace(0,1,prefiltered_X[:,0].size)
 
 average_confusion = np.zeros((2,2))
+confusions = []
 average_accuracy = 0
-for k in range(3):
+accuracies = []
+results = []
+n = 10
+for k in range(n):
     rng.shuffle(filter_a)
     filtered_X = prefiltered_X[filter_a > .3]
     filtered_y = prefiltered_y[filter_a > .3]
@@ -152,8 +154,11 @@ for k in range(3):
 
     accuracy = accuracy_score(test_y, pred)
     average_accuracy += accuracy
+    accuracies.append(accuracy)
     confusion = confusion_matrix(test_y, pred)
     average_confusion += confusion
+    confusions.append(confusion)
+    results.append(confusion.ravel())
 
     print("Set ", k)
     print("Coefficients:", model.coef_)
@@ -163,9 +168,36 @@ for k in range(3):
     print(confusion)
     print()
 
-average_accuracy /= 3
-average_confusion /= 3
+average_accuracy /= n
+average_confusion /= n
 
 print("Training accuracy:", average_accuracy)
 print("Confusion matrix:")
 print(average_confusion)
+
+category_names = ['True Negative', 'False Positive',
+                  'False Negative', 'True Positive']
+
+labels = [f"Regression {i+1}" for i in range(len(confusions))]
+data = np.array(list(results))
+data_cum = data.cumsum(axis=1)
+category_colors = plt.colormaps['RdYlGn'](
+    np.linspace(0.15, 0.85, data.shape[1]))
+
+fig, ax = plt.subplots(figsize=(9.2, 5))
+ax.invert_yaxis()
+ax.xaxis.set_visible(False)
+ax.set_xlim(0, np.sum(data, axis=1).max())
+
+for i, (colname, color) in enumerate(zip(category_names, category_colors)):
+    widths = data[:, i]
+    starts = data_cum[:, i] - widths
+    rects = ax.barh(labels, widths, left=starts, height=0.5,
+                    label=colname, color=color)
+
+    r, g, b, _ = color
+    text_color = 'white' if r * g * b < 0.5 else 'darkgrey'
+    ax.bar_label(rects, label_type='center', color=text_color)
+ax.legend(ncols=len(category_names), bbox_to_anchor=(0, 1),
+            loc='lower left', fontsize='small')
+plt.show()
